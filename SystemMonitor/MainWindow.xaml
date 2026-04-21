@@ -1,0 +1,239 @@
+﻿<Window x:Class="SystemMonitor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SystemMonitor"
+        mc:Ignorable="d"
+        Title="System Monitor"
+        Icon="pack://application:,,,/favicon.ico"
+        Width="620"
+        Height="620"
+        MinWidth="75"
+        MinHeight="75"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Window.ContextMenu>
+        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+            <MenuItem StaysOpenOnClick="True">
+                <MenuItem.Header>
+                    <StackPanel Width="220">
+                        <TextBlock FontWeight="SemiBold" Text="Window size" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock VerticalAlignment="Center" Text="75" />
+                            <Slider Width="130"
+                                    Margin="8,0"
+                                    Minimum="75"
+                                    Maximum="1000"
+                                    SmallChange="10"
+                                    LargeChange="40"
+                                    TickFrequency="20"
+                                    Value="{Binding WindowSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="{Binding WindowSize, StringFormat={}{0:0}}" />
+                        </DockPanel>
+                    </StackPanel>
+                </MenuItem.Header>
+            </MenuItem>
+
+            <Separator />
+
+            <MenuItem StaysOpenOnClick="True">
+                <MenuItem.Header>
+                    <StackPanel Width="220">
+                        <TextBlock FontWeight="SemiBold" Text="Layout" />
+                        <StackPanel Margin="0,6,0,0">
+                            <RadioButton GroupName="LayoutGroup"
+                                         Content="Horizontal"
+                                         IsChecked="{Binding IsHorizontalLayout, Mode=TwoWay}" />
+                            <RadioButton GroupName="LayoutGroup"
+                                         Margin="0,4,0,0"
+                                         Content="Vertical"
+                                         IsChecked="{Binding IsVerticalLayout, Mode=TwoWay}" />
+                            <RadioButton GroupName="LayoutGroup"
+                                         Margin="0,4,0,0"
+                                         Content="3 x 2 stack"
+                                         IsChecked="{Binding IsThreeByTwoLayout, Mode=TwoWay}" />
+                            <RadioButton GroupName="LayoutGroup"
+                                         Margin="0,4,0,0"
+                                         Content="2 x 3 stack"
+                                         IsChecked="{Binding IsTwoByThreeLayout, Mode=TwoWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </MenuItem.Header>
+            </MenuItem>
+
+            <Separator />
+
+            <MenuItem Header="Show CPU"
+                      IsCheckable="True"
+                      IsChecked="{Binding ShowCpuGauge, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+            <MenuItem Header="Show Memory"
+                      IsCheckable="True"
+                      IsChecked="{Binding ShowMemoryGauge, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+            <MenuItem Header="Show Disk"
+                      IsCheckable="True"
+                      IsChecked="{Binding ShowDiskGauge, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+            <MenuItem Header="Show GPU"
+                      IsCheckable="True"
+                      IsChecked="{Binding ShowGpuGauge, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+            <MenuItem Header="Show Battery"
+                      IsCheckable="True"
+                      IsChecked="{Binding ShowBatteryGauge, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+            <MenuItem Header="Show Temperature"
+                      IsCheckable="True"
+                      IsChecked="{Binding ShowTemperatureGauge, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+
+            <Separator />
+
+            <MenuItem StaysOpenOnClick="True">
+                <MenuItem.Header>
+                    <StackPanel Width="220">
+                        <TextBlock FontWeight="SemiBold" Text="GPU mode" />
+                        <StackPanel Margin="0,6,0,0">
+                            <RadioButton GroupName="GpuModeGroup"
+                                         Content="Load"
+                                         IsChecked="{Binding IsGpuLoadModeSelected, Mode=TwoWay}" />
+                            <RadioButton GroupName="GpuModeGroup"
+                                         Margin="0,4,0,0"
+                                         Content="Temperature"
+                                         IsChecked="{Binding IsGpuTemperatureModeSelected, Mode=TwoWay}" />
+                            <RadioButton GroupName="GpuModeGroup"
+                                         Margin="0,4,0,0"
+                                         Content="Memory"
+                                         IsChecked="{Binding IsGpuMemoryModeSelected, Mode=TwoWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </MenuItem.Header>
+            </MenuItem>
+
+            <Separator />
+
+            <MenuItem StaysOpenOnClick="True">
+                <MenuItem.Header>
+                    <StackPanel Width="220">
+                        <TextBlock FontWeight="SemiBold" Text="Temperature units" />
+                        <StackPanel Margin="0,6,0,0">
+                            <RadioButton GroupName="TemperatureUnitGroup"
+                                         Content="Celsius"
+                                         IsChecked="{Binding IsCelsiusSelected, Mode=TwoWay}" />
+                            <RadioButton GroupName="TemperatureUnitGroup"
+                                         Margin="0,4,0,0"
+                                         Content="Fahrenheit"
+                                         IsChecked="{Binding IsFahrenheitSelected, Mode=TwoWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </MenuItem.Header>
+            </MenuItem>
+
+            <Separator />
+
+            <MenuItem Header="Start with Windows"
+                      IsCheckable="True"
+                      IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+
+            <Separator />
+
+            <MenuItem Header="Close" Click="CloseMenuItem_Click" />
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Grid Background="Transparent">
+        <ItemsControl x:Name="GaugeItemsControl"
+                      ItemsSource="{Binding Gauges}"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Margin="10">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="Visibility" Value="{Binding Visibility}" />
+                </Style>
+            </ItemsControl.ItemContainerStyle>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Viewbox Width="{Binding DataContext.WindowSize, RelativeSource={RelativeSource AncestorType=Window}}"
+                             Height="{Binding DataContext.WindowSize, RelativeSource={RelativeSource AncestorType=Window}}"
+                             Margin="6"
+                             Stretch="Uniform">
+                        <Grid Width="280"
+                              Height="280"
+                              SnapsToDevicePixels="True"
+                              UseLayoutRounding="True">
+                            <Ellipse Fill="#171717"
+                                     Stroke="#5A5A5A"
+                                     StrokeThickness="3" />
+
+                            <ItemsControl ItemsSource="{Binding Ticks}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Grid />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="4"
+                                                Height="15"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Background="{Binding Brush}"
+                                                BorderBrush="{Binding Brush}"
+                                                BorderThickness="1"
+                                                CornerRadius="3"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <TransformGroup>
+                                                    <RotateTransform Angle="{Binding Angle}" />
+                                                    <TranslateTransform X="{Binding OffsetX}" Y="{Binding OffsetY}" />
+                                                </TransformGroup>
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Margin="0,-2,0,0">
+                                <TextBlock HorizontalAlignment="Center"
+                                           FontSize="{Binding ValueFontSize}"
+                                           FontWeight="Bold"
+                                           Foreground="#F5F5F5"
+                                           Text="{Binding ValueText}" />
+                                <TextBlock HorizontalAlignment="Center"
+                                           Margin="0,-8,0,0"
+                                           FontSize="{Binding SecondaryValueFontSize}"
+                                           FontWeight="SemiBold"
+                                           Foreground="#D0D0D0"
+                                           Text="{Binding SecondaryValueText}"
+                                           Visibility="{Binding SecondaryTextVisibility}" />
+                                <TextBlock HorizontalAlignment="Center"
+                                           Margin="0,2,0,0"
+                                           FontSize="{Binding LabelFontSize}"
+                                           FontWeight="Bold"
+                                           Foreground="{Binding LabelBrush}"
+                                           Text="{Binding Label}" />
+                            </StackPanel>
+                        </Grid>
+                    </Viewbox>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</Window>

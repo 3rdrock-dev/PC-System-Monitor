@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SystemMonitor.Setup/SystemMonitor.Setup.csproj" />
+  <Project Path="SystemMonitor/SystemMonitor.csproj" />
+</Solution>

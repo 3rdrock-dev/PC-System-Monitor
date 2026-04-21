@@ -1,0 +1,11 @@
+PC System Monitor License Information
+
+Copyright (c) 2026 PC System Monitor.
+
+This installer and the PC System Monitor application are provided "as is", without warranty of any kind. By continuing, you acknowledge that the software is being installed at your request on a supported Windows system.
+
+You may use and copy this installer for the purpose of deploying PC System Monitor within your personal environment or organization. Reverse engineering, redistribution of modified binaries, and removal of copyright notices are not permitted without prior permission from the publisher.
+
+This application includes third-party components. OpenHardwareMonitorLib and any other bundled open-source dependencies remain subject to their respective licenses.
+
+If you do not agree with these terms, cancel setup now.
