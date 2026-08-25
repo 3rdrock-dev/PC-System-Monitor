@@ -16,6 +16,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 {
     private const string LicenseResourceName = "SystemMonitor.Setup.Assets.LICENSE.txt";
     private const string PayloadResourceName = "SystemMonitor.Setup.Payload.app.zip";
+    private const string PawnIoInstallerResourceName = "SystemMonitor.Setup.Payload.PawnIO_setup.exe";
     private const string ProductName = "PC System Monitor";
     private const string PublisherName = "PC System Monitor";
     private const string SetupExecutableName = "Setup.exe";
@@ -105,6 +106,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
+    public string VersionText => $"Version {GetProductVersion()}";
     public string CompletionDetails
     {
         get => _completionDetails;
@@ -489,8 +491,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private static string BuildAboutText()
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "1.0.0.0";
-        return $"{ProductName} Setup\nVersion: {version}\nPublisher: {PublisherName}\n\nPC System Monitor installs a compact Windows dashboard that surfaces CPU, memory, disk, GPU, battery, and temperature telemetry in a customizable circular-dial interface.";
+        return $"{ProductName} Setup\nVersion: {GetProductVersion()}\nPublisher: {PublisherName}\n\nPC System Monitor installs a compact Windows dashboard that surfaces CPU, memory, disk, GPU, battery, and temperature telemetry in a customizable circular-dial interface.";
+    }
+
+    private static string GetProductVersion()
+    {
+        return Assembly.GetExecutingAssembly()
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString()
+            ?? "1.0.0.0";
     }
 
     private string InstallApplication(IProgress<InstallerProgress> progress)
@@ -534,6 +543,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             File.Copy(CurrentSetupPath, InstalledSetupPath, overwrite: true);
         }
 
+        progress.Report(new InstallerProgress(64, "Preparing sensor driver..."));
+        var pawnIoStatus = InstallPawnIoDriver(progress);
+
         progress.Report(new InstallerProgress(72, "Creating shortcuts..."));
         CreateShortcuts();
 
@@ -555,8 +567,103 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
         }
 
+        if (!string.IsNullOrEmpty(pawnIoStatus))
+        {
+            details = $"{details} {pawnIoStatus}";
+        }
+
         progress.Report(new InstallerProgress(100, "Installation complete."));
         return details;
+    }
+
+    private static bool IsPawnIoInstalled()
+    {
+        const string uninstallSubKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO";
+
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+        {
+            try
+            {
+                using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                using var subKey = baseKey.OpenSubKey(uninstallSubKey);
+                if (subKey?.GetValue("DisplayVersion") is string version && Version.TryParse(version, out _))
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+                // Ignore registry access issues and fall through to the next view.
+            }
+        }
+
+        return false;
+    }
+
+    private string InstallPawnIoDriver(IProgress<InstallerProgress> progress)
+    {
+        if (IsPawnIoInstalled())
+        {
+            return "PawnIO sensor driver was already present.";
+        }
+
+        using var installerStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(PawnIoInstallerResourceName);
+        if (installerStream is null)
+        {
+            return "The PawnIO sensor driver was not bundled with setup, so CPU temperature may be unavailable until it is installed.";
+        }
+
+        var installerPath = Path.Combine(Path.GetTempPath(), $"PawnIO_setup-{Guid.NewGuid():N}.exe");
+
+        try
+        {
+            using (var fileStream = File.Create(installerPath))
+            {
+                installerStream.CopyTo(fileStream);
+            }
+
+            progress.Report(new InstallerProgress(66, "Installing PawnIO sensor driver..."));
+
+            // Setup runs per-user, but installing the kernel driver needs elevation, so ask for it here.
+            using var process = Process.Start(new ProcessStartInfo
+            {
+                FileName = installerPath,
+                Arguments = "-install -silent",
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden
+            });
+
+            if (process is null)
+            {
+                return "The PawnIO sensor driver installer could not be started, so CPU temperature may be unavailable.";
+            }
+
+            if (!process.WaitForExit(120000))
+            {
+                return "The PawnIO sensor driver installation timed out, so CPU temperature may be unavailable.";
+            }
+
+            // 0 = installed, 3010 = installed but a restart is required to finish.
+            return process.ExitCode switch
+            {
+                0 => "The PawnIO sensor driver was installed for CPU temperature access.",
+                3010 => "The PawnIO sensor driver was installed; restart Windows to finish enabling CPU temperature access.",
+                _ => $"The PawnIO sensor driver installer reported code {process.ExitCode}, so CPU temperature may be unavailable."
+            };
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            return "The PawnIO sensor driver was skipped because the elevation prompt was declined; CPU temperature may be unavailable until it is installed.";
+        }
+        catch (Exception ex)
+        {
+            return $"The PawnIO sensor driver was skipped ({ex.Message}), so CPU temperature may be unavailable.";
+        }
+        finally
+        {
+            DeleteIfExists(installerPath);
+        }
     }
 
     private string LoadLicenseText()

@@ -1,0 +1,19 @@
+<Project>
+
+  <!--
+	Single source of truth for the product version, shared by the SystemMonitor app and the
+	SystemMonitor.Setup installer. Bump AppVersion (use major.minor.patch) to change the version
+	everywhere: assembly/file versions, the setup About screen, the Apps & Features entry, and the
+	app.manifest identity (regenerated at build time by SystemMonitor.csproj).
+  -->
+  <PropertyGroup>
+	<AppVersion>1.2.1</AppVersion>
+
+	<Version>$(AppVersion)</Version>
+	<AssemblyVersion>$(AppVersion).0</AssemblyVersion>
+	<FileVersion>$(AppVersion).0</FileVersion>
+	<InformationalVersion>$(AppVersion)</InformationalVersion>
+	<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+</Project>

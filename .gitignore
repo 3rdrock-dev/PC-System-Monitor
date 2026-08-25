@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Bundled PawnIO driver installer for the setup project.
+# Fetched on demand (and SHA256-verified) by build-installer.ps1 and the
+# EnsurePawnIoInstaller MSBuild target, so it is not committed to the repo.
+SystemMonitor.Setup/Payload/PawnIO_setup.exe

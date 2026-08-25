@@ -45,6 +45,10 @@
                                Foreground="#FFB6BDCF"
                                TextWrapping="Wrap"
                                Text="Setup Wizard" />
+                    <TextBlock Margin="0,10,0,0"
+                               FontSize="13"
+                               Foreground="#FF8E96A8"
+                               Text="{Binding VersionText}" />
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Margin="0,28,0,0">

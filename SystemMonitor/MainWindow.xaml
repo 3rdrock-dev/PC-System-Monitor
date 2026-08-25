@@ -146,6 +146,7 @@
 
             <Separator />
 
+            <MenuItem Header="About PC System Monitor" Click="AboutMenuItem_Click" />
             <MenuItem Header="Close" Click="CloseMenuItem_Click" />
         </ContextMenu>
     </Window.ContextMenu>

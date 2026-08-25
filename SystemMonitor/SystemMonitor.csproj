@@ -6,16 +6,34 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationManifest>$(BaseIntermediateOutputPath)PCSystemMonitor.app.manifest</ApplicationManifest>
     <ApplicationIcon>favicon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="favicon.ico" />
+    <Resource Include="favicon.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="OpenHardwareMonitorLib" Version="1.0.9513" />
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
   </ItemGroup>
+
+  <!--
+    Embed the app.manifest with its assemblyIdentity version kept in sync with the shared
+    $(FileVersion) (from Directory.Build.props). The source app.manifest is used as a template
+    and the generated copy in obj/ is what gets embedded into the executable.
+  -->
+  <Target Name="GenerateVersionedManifest"
+          BeforeTargets="PrepareForBuild"
+          Inputs="app.manifest;$(DirectoryBuildPropsPath)"
+          Outputs="$(BaseIntermediateOutputPath)PCSystemMonitor.app.manifest">
+    <MakeDir Directories="$(BaseIntermediateOutputPath)" />
+    <Copy SourceFiles="app.manifest" DestinationFiles="$(BaseIntermediateOutputPath)PCSystemMonitor.app.manifest" />
+    <XmlPoke XmlInputPath="$(BaseIntermediateOutputPath)PCSystemMonitor.app.manifest"
+             Query="/asm:assembly/asm:assemblyIdentity/@version"
+             Value="$(FileVersion)"
+             Namespaces="&lt;Namespace Prefix='asm' Uri='urn:schemas-microsoft-com:asm.v1' /&gt;" />
+  </Target>
 
 </Project>

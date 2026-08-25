@@ -6,6 +6,6 @@ This installer and the PC System Monitor application are provided "as is", witho
 
 You may use and copy this installer for the purpose of deploying PC System Monitor within your personal environment or organization. Reverse engineering, redistribution of modified binaries, and removal of copyright notices are not permitted without prior permission from the publisher.
 
-This application includes third-party components. OpenHardwareMonitorLib and any other bundled open-source dependencies remain subject to their respective licenses.
+This application includes third-party components. LibreHardwareMonitorLib and any other bundled open-source dependencies remain subject to their respective licenses. To read CPU temperature sensors, setup also installs the PawnIO kernel driver (by namazso, https://pawnio.eu), which is provided under its own license; it remains installed if you later remove PC System Monitor because other applications may rely on it.
 
 If you do not agree with these terms, cancel setup now.

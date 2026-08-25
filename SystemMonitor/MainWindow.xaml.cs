@@ -2,7 +2,7 @@
 using System.ComponentModel;
 using System.IO;
 using Microsoft.Win32;
-using OpenHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Hardware;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -592,6 +592,12 @@ namespace SystemMonitor
         private void CloseMenuItem_Click(object sender, RoutedEventArgs e)
         {
             Close();
+        }
+
+        private void AboutMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            var about = new AboutWindow { Owner = this };
+            about.ShowDialog();
         }
 
         private void ApplyGaugeVisibility()
@@ -1311,12 +1317,14 @@ namespace SystemMonitor
 
         public GpuUsageSampler()
         {
+            // Intel integrated GPUs are only registered when the CPU is also enabled.
             _computer = new Computer
             {
+                IsCpuEnabled = true,
                 IsGpuEnabled = true
             };
 
-            _computer.Open(false);
+            _computer.Open();
         }
 
         public GpuReading GetReading(GpuDisplayMode mode)
@@ -1699,7 +1707,7 @@ namespace SystemMonitor
                 IsCpuEnabled = true
             };
 
-            _computer.Open(false);
+            _computer.Open();
         }
 
         public TemperatureReading? GetReading()

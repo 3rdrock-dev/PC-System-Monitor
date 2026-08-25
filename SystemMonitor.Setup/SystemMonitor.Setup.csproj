@@ -14,8 +14,31 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets\LICENSE.txt" LogicalName="SystemMonitor.Setup.Assets.LICENSE.txt" />
     <EmbeddedResource Include="Payload\app.zip" Condition="Exists('Payload\app.zip')" LogicalName="SystemMonitor.Setup.Payload.app.zip" />
+    <EmbeddedResource Include="Payload\PawnIO_setup.exe" Condition="Exists('Payload\PawnIO_setup.exe')" LogicalName="SystemMonitor.Setup.Payload.PawnIO_setup.exe" />
     <Resource Include="Assets\setup-icon.ico" />
     <Resource Include="favicon.ico" />
     <Resource Include="favicon.png" />
   </ItemGroup>
+
+  <!--
+    PawnIO is the signed kernel driver LibreHardwareMonitor uses to read CPU (MSR) temperature
+    sensors. It is fetched from the pinned official release when missing so it can be embedded in
+    the installer. build-installer.ps1 downloads and SHA256-verifies the same file for release builds.
+  -->
+  <PropertyGroup>
+    <PawnIoInstallerUrl>https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe</PawnIoInstallerUrl>
+  </PropertyGroup>
+
+  <Target Name="EnsurePawnIoInstaller" BeforeTargets="PrepareForBuild">
+    <DownloadFile SourceUrl="$(PawnIoInstallerUrl)"
+                  DestinationFolder="$(MSBuildProjectDirectory)\Payload"
+                  DestinationFileName="PawnIO_setup.exe"
+                  Condition="!Exists('$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe')"
+                  ContinueOnError="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe"
+                        Condition="Exists('$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe') And '@(EmbeddedResource->AnyHaveMetadataValue('LogicalName', 'SystemMonitor.Setup.Payload.PawnIO_setup.exe'))' != 'true'"
+                        LogicalName="SystemMonitor.Setup.Payload.PawnIO_setup.exe" />
+    </ItemGroup>
+  </Target>
 </Project>
