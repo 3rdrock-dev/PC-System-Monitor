@@ -1,10 +1,56 @@
 param(
+    [ValidateSet('None', 'Major', 'Minor', 'Patch')]
+    [string]$Bump = 'None',
     [string]$Runtime = 'win-x64',
     [string]$PayloadPublishDir = 'artifacts\installer-payload',
     [string]$OutputDir = 'artifacts\installer'
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Read-PromptValue {
+    param(
+        [string]$Prompt,
+        [string]$DefaultValue,
+        [string[]]$ValidValues
+    )
+
+    while ($true) {
+        $suffix = if ($ValidValues) { " ($($ValidValues -join '/'))" } else { '' }
+        $response = Read-Host "$Prompt$suffix [$DefaultValue]"
+
+        if ([string]::IsNullOrWhiteSpace($response)) {
+            return $DefaultValue
+        }
+
+        if ($ValidValues -and ($ValidValues -notcontains $response)) {
+            Write-Host "Please enter one of: $($ValidValues -join ', ')" -ForegroundColor Yellow
+            continue
+        }
+
+        return $response
+    }
+}
+
+# Any parameter not supplied explicitly on the command line is prompted for
+# interactively, so the script can be launched bare (e.g. "./build-installer.ps1")
+# and still ask for all four options. Passing parameters explicitly (useful for
+# automation/CI) skips the matching prompt.
+if (-not $PSBoundParameters.ContainsKey('Bump')) {
+    $Bump = Read-PromptValue -Prompt 'Version bump' -DefaultValue $Bump -ValidValues @('None', 'Major', 'Minor', 'Patch')
+}
+
+if (-not $PSBoundParameters.ContainsKey('Runtime')) {
+    $Runtime = Read-PromptValue -Prompt 'Target runtime' -DefaultValue $Runtime
+}
+
+if (-not $PSBoundParameters.ContainsKey('PayloadPublishDir')) {
+    $PayloadPublishDir = Read-PromptValue -Prompt 'Payload publish directory' -DefaultValue $PayloadPublishDir
+}
+
+if (-not $PSBoundParameters.ContainsKey('OutputDir')) {
+    $OutputDir = Read-PromptValue -Prompt 'Installer output directory' -DefaultValue $OutputDir
+}
 
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $appProject = Join-Path $repoRoot 'SystemMonitor\SystemMonitor.csproj'
@@ -13,6 +59,35 @@ $payloadProjectDir = Join-Path $repoRoot 'SystemMonitor.Setup\Payload'
 $payloadZip = Join-Path $payloadProjectDir 'app.zip'
 $payloadPublishPath = Join-Path $repoRoot $PayloadPublishDir
 $outputPath = Join-Path $repoRoot $OutputDir
+$buildPropsPath = Join-Path $repoRoot 'Directory.Build.props'
+
+if ($Bump -ne 'None') {
+    $propsBytes = [System.IO.File]::ReadAllBytes($buildPropsPath)
+    $hasBom = $propsBytes.Length -ge 3 -and $propsBytes[0] -eq 0xEF -and $propsBytes[1] -eq 0xBB -and $propsBytes[2] -eq 0xBF
+    $propsText = [System.IO.File]::ReadAllText($buildPropsPath)
+
+    $versionMatch = [regex]::Match($propsText, '<AppVersion>(\d+)\.(\d+)\.(\d+)</AppVersion>')
+    if (-not $versionMatch.Success) {
+        throw "Could not find a major.minor.patch <AppVersion> in $buildPropsPath."
+    }
+
+    $major = [int]$versionMatch.Groups[1].Value
+    $minor = [int]$versionMatch.Groups[2].Value
+    $patch = [int]$versionMatch.Groups[3].Value
+    $oldVersion = "$major.$minor.$patch"
+
+    switch ($Bump) {
+        'Major' { $major++; $minor = 0; $patch = 0 }
+        'Minor' { $minor++; $patch = 0 }
+        'Patch' { $patch++ }
+    }
+
+    $newVersion = "$major.$minor.$patch"
+    $propsText = $propsText.Remove($versionMatch.Index, $versionMatch.Length).Insert($versionMatch.Index, "<AppVersion>$newVersion</AppVersion>")
+    [System.IO.File]::WriteAllText($buildPropsPath, $propsText, (New-Object System.Text.UTF8Encoding($hasBom)))
+
+    Write-Host "Version bumped ($Bump): $oldVersion -> $newVersion"
+}
 
 Remove-Item $payloadPublishPath -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $payloadZip -Force -ErrorAction SilentlyContinue
@@ -64,7 +139,10 @@ if ($actualHash -ne $pawnIoSha256) {
 }
 
 Write-Host 'Publishing setup application...'
-dotnet publish $setupProject -c Release -r $Runtime --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $outputPath
+# IncludeAllContentForSelfExtract is required: WPF's DirectWriteForwarder.dll is a
+# mixed-mode assembly that cannot be loaded from inside a single-file bundle, so
+# everything is extracted to a temp folder at startup instead.
+dotnet publish $setupProject -c Release -r $Runtime --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=none -o $outputPath
 if ($LASTEXITCODE -ne 0) {
     throw 'Setup publish failed.'
 }

@@ -21,6 +21,8 @@ namespace SystemMonitor
     {
         private const double MinimumWindowSize = 75;
         private const double MaximumWindowSize = 1000;
+        private const double MinimumWindowOpacityPercent = 20;
+        private const double MaximumWindowOpacityPercent = 100;
         private const double GaugeMarginSize = 12;
         private const double WindowPaddingSize = 32;
         private const string StartupRegistryValueName = "PC System Monitor";
@@ -50,6 +52,9 @@ namespace SystemMonitor
         private bool _showTemperatureGauge;
         private bool _startWithWindows;
         private bool _useFahrenheit;
+        private bool _lockPosition;
+        private bool _alwaysOnTop;
+        private double _windowOpacityPercent;
         private double? _windowLeft;
         private double? _windowTop;
         private double _windowSize;
@@ -73,6 +78,9 @@ namespace SystemMonitor
                 _ => DashboardLayoutMode.Horizontal
             };
             _useFahrenheit = settings.UseFahrenheit;
+            _lockPosition = settings.LockPosition;
+            _alwaysOnTop = settings.AlwaysOnTop;
+            _windowOpacityPercent = CoerceWindowOpacityPercent(settings.WindowOpacityPercent);
             _windowLeft = settings.WindowLeft;
             _windowTop = settings.WindowTop;
             _windowSize = CoerceWindowSize(settings.WindowSize);
@@ -122,6 +130,9 @@ namespace SystemMonitor
             ApplyWindowSize();
             ApplyGaugeVisibility();
             RestoreWindowPosition();
+
+            Topmost = _alwaysOnTop;
+            Opacity = _windowOpacityPercent / 100d;
 
             DataContext = this;
 
@@ -414,6 +425,58 @@ namespace SystemMonitor
             }
         }
 
+        public bool LockPosition
+        {
+            get => _lockPosition;
+            set
+            {
+                if (_lockPosition == value)
+                {
+                    return;
+                }
+
+                _lockPosition = value;
+                OnPropertyChanged();
+                SaveSettings();
+            }
+        }
+
+        public bool AlwaysOnTop
+        {
+            get => _alwaysOnTop;
+            set
+            {
+                if (_alwaysOnTop == value)
+                {
+                    return;
+                }
+
+                _alwaysOnTop = value;
+                Topmost = value;
+                OnPropertyChanged();
+                SaveSettings();
+            }
+        }
+
+        public double WindowOpacityPercent
+        {
+            get => _windowOpacityPercent;
+            set
+            {
+                var coercedValue = CoerceWindowOpacityPercent(value);
+
+                if (Math.Abs(_windowOpacityPercent - coercedValue) < 0.5)
+                {
+                    return;
+                }
+
+                _windowOpacityPercent = coercedValue;
+                Opacity = coercedValue / 100d;
+                OnPropertyChanged();
+                SaveSettings();
+            }
+        }
+
         public double WindowSize
         {
             get => _windowSize;
@@ -583,6 +646,11 @@ namespace SystemMonitor
 
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (_lockPosition)
+            {
+                return;
+            }
+
             if (e.LeftButton == MouseButtonState.Pressed)
             {
                 DragMove();
@@ -689,7 +757,10 @@ namespace SystemMonitor
                 LayoutMode = _layoutMode,
                 IsHorizontalLayout = _layoutMode != DashboardLayoutMode.Vertical,
                 UseFahrenheit = _useFahrenheit,
-                StartWithWindows = _startWithWindows
+                StartWithWindows = _startWithWindows,
+                LockPosition = _lockPosition,
+                AlwaysOnTop = _alwaysOnTop,
+                WindowOpacityPercent = _windowOpacityPercent
             });
         }
 
@@ -843,6 +914,11 @@ namespace SystemMonitor
         private static double CoerceWindowSize(double value)
         {
             return Math.Clamp(value, MinimumWindowSize, MaximumWindowSize);
+        }
+
+        private static double CoerceWindowOpacityPercent(double value)
+        {
+            return Math.Clamp(value, MinimumWindowOpacityPercent, MaximumWindowOpacityPercent);
         }
 
         private static bool IsStartupEnabled()
@@ -1106,6 +1182,8 @@ namespace SystemMonitor
 
         public static Brush Charging { get; } = CreateBrush(Color.FromRgb(0x57, 0xD1, 0x7A));
 
+        public static Brush Good { get; } = Charging;
+
         public static Brush Warning { get; } = CreateBrush(Color.FromRgb(0xE3, 0xB3, 0x41));
 
         public static Brush Danger { get; } = CreateBrush(Color.FromRgb(0xE1, 0x4C, 0x4C));
@@ -1131,7 +1209,7 @@ namespace SystemMonitor
             {
                 <= 15 => Danger,
                 <= 35 => Warning,
-                _ => Normal
+                _ => Good
             };
         }
 
@@ -1698,6 +1776,7 @@ namespace SystemMonitor
     {
         private readonly Computer _computer;
         private readonly UpdateVisitor _updateVisitor = new();
+        private readonly AcpiThermalZoneSampler _acpiSampler = new();
         private bool _disposed;
 
         public CpuTemperatureSampler()
@@ -1727,14 +1806,21 @@ namespace SystemMonitor
                     .ThenByDescending(candidate => candidate.Value)
                     .FirstOrDefault();
 
-                return temperatureCandidate is null
-                    ? null
-                    : new TemperatureReading(temperatureCandidate.Value, temperatureCandidate.SensorName);
+                if (temperatureCandidate is not null)
+                {
+                    return new TemperatureReading(temperatureCandidate.Value, temperatureCandidate.SensorName);
+                }
             }
             catch
             {
-                return null;
+                // Fall through to the ACPI fallback.
             }
+
+            var acpiCelsius = _acpiSampler.GetCelsius();
+
+            return acpiCelsius.HasValue
+                ? new TemperatureReading(acpiCelsius.Value, "ACPI thermal zone")
+                : null;
         }
 
         public void Dispose()
@@ -1745,6 +1831,7 @@ namespace SystemMonitor
             }
 
             _computer.Close();
+            _acpiSampler.Dispose();
             _disposed = true;
         }
 

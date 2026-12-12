@@ -41,6 +41,38 @@
                 </MenuItem.Header>
             </MenuItem>
 
+            <MenuItem StaysOpenOnClick="True">
+                <MenuItem.Header>
+                    <StackPanel Width="220">
+                        <TextBlock FontWeight="SemiBold" Text="Opacity" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock VerticalAlignment="Center" Text="20" />
+                            <Slider Width="130"
+                                    Margin="8,0"
+                                    Minimum="20"
+                                    Maximum="100"
+                                    SmallChange="5"
+                                    LargeChange="10"
+                                    TickFrequency="10"
+                                    Value="{Binding WindowOpacityPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="{Binding WindowOpacityPercent, StringFormat={}{0:0}%}" />
+                        </DockPanel>
+                    </StackPanel>
+                </MenuItem.Header>
+            </MenuItem>
+
+            <Separator />
+
+            <MenuItem Header="Lock position"
+                      IsCheckable="True"
+                      IsChecked="{Binding LockPosition, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+            <MenuItem Header="Always on top"
+                      IsCheckable="True"
+                      IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"
+                      StaysOpenOnClick="True" />
+
             <Separator />
 
             <MenuItem StaysOpenOnClick="True">
