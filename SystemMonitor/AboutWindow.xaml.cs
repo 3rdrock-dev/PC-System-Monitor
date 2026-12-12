@@ -19,7 +19,7 @@ namespace SystemMonitor
             VersionTextBlock.Text = $"Version {version}";
         }
 
-        private void OkButton_Click(object sender, RoutedEventArgs e)
+        private void OkButton_Click(object sender, RoutedEventArgs e) 
         {
             Close();
         }
