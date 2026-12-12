@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -30,15 +30,9 @@
   </PropertyGroup>
 
   <Target Name="EnsurePawnIoInstaller" BeforeTargets="PrepareForBuild">
-    <DownloadFile SourceUrl="$(PawnIoInstallerUrl)"
-                  DestinationFolder="$(MSBuildProjectDirectory)\Payload"
-                  DestinationFileName="PawnIO_setup.exe"
-                  Condition="!Exists('$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe')"
-                  ContinueOnError="true" />
+    <DownloadFile SourceUrl="$(PawnIoInstallerUrl)" DestinationFolder="$(MSBuildProjectDirectory)\Payload" DestinationFileName="PawnIO_setup.exe" Condition="!Exists('$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe')" ContinueOnError="true" />
     <ItemGroup>
-      <EmbeddedResource Include="$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe"
-                        Condition="Exists('$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe') And '@(EmbeddedResource->AnyHaveMetadataValue('LogicalName', 'SystemMonitor.Setup.Payload.PawnIO_setup.exe'))' != 'true'"
-                        LogicalName="SystemMonitor.Setup.Payload.PawnIO_setup.exe" />
+      <EmbeddedResource Include="$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe" Condition="Exists('$(MSBuildProjectDirectory)\Payload\PawnIO_setup.exe') And '@(EmbeddedResource-&gt;AnyHaveMetadataValue('LogicalName', 'SystemMonitor.Setup.Payload.PawnIO_setup.exe'))' != 'true'" LogicalName="SystemMonitor.Setup.Payload.PawnIO_setup.exe" />
     </ItemGroup>
   </Target>
 </Project>

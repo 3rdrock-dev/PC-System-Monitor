@@ -82,4 +82,10 @@ internal sealed class AppSettings
     public bool UseFahrenheit { get; set; }
 
     public bool StartWithWindows { get; set; }
+
+    public bool LockPosition { get; set; }
+
+    public bool AlwaysOnTop { get; set; }
+
+    public double WindowOpacityPercent { get; set; } = 100;
 }

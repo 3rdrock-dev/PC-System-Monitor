@@ -807,13 +807,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             try
             {
-                if (string.Equals(process.MainModule?.FileName, expectedPath, StringComparison.OrdinalIgnoreCase))
+                // The app runs elevated, so Process.MainModule is denied for a non-elevated setup.
+                // QueryFullProcessImageName with limited access works for elevated processes too.
+                var processPath = TryGetProcessImagePath(process.Id);
+                if (processPath is null || string.Equals(processPath, expectedPath, StringComparison.OrdinalIgnoreCase))
                 {
                     throw new InvalidOperationException($"Please close {ProductName} before continuing.");
                 }
-            }
-            catch (Win32Exception)
-            {
             }
             finally
             {
@@ -821,6 +821,39 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
         }
     }
+
+    private static string? TryGetProcessImagePath(int processId)
+    {
+        const uint ProcessQueryLimitedInformation = 0x1000;
+
+        var handle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+        if (handle == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            var buffer = new System.Text.StringBuilder(1024);
+            var size = buffer.Capacity;
+            return QueryFullProcessImageName(handle, 0, buffer, ref size)
+                ? Path.GetFullPath(buffer.ToString())
+                : null;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder exeName, ref int size);
 
     private static void LaunchCleanupScript(string cleanupScriptPath)
     {
